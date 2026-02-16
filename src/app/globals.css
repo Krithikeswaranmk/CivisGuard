@@ -1,26 +1,72 @@
 @import "tailwindcss";
 
+@theme {
+  --color-background: #0f1115;
+  --color-foreground: #f8fafc;
+
+  --color-brand-bg: #0f1115;
+  --color-brand-card: #1a1d23;
+  --color-brand-card-hover: #242932;
+  --color-brand-accent: #38bdf8;
+  --color-brand-accent-soft: #0c4a6e;
+  --color-brand-border: #2d333d;
+  --color-brand-text-primary: #f8fafc;
+  --color-brand-text-secondary: #94a3b8;
+
+  --radius-brand: 12px;
+  --radius-button: 8px;
+
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #0f1115;
+  --foreground: #f8fafc;
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+/* Custom Utilities */
+.glass {
+  background: rgba(15, 17, 21, 0.7);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.hero-gradient {
+  background: radial-gradient(circle at center, rgba(56, 189, 248, 0.08) 0%, rgba(15, 17, 21, 0) 70%);
+}
+
+.card-blur {
+  background: rgba(26, 29, 35, 0.4);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.03);
+}
+
+/* Scroll Smoothing */
+html {
+  scroll-behavior: smooth;
+}
+
+/* Typography Scale */
+h1 {
+  @apply text-5xl md:text-7xl font-bold tracking-tight;
+}
+
+h2 {
+  @apply text-3xl md:text-4xl font-semibold tracking-tight;
+}
+
+h3 {
+  @apply text-xl md:text-2xl font-semibold;
+}
+
+p {
+  @apply text-brand-text-secondary leading-relaxed;
 }
