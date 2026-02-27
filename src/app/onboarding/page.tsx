@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 import { submitOnboarding } from "@/app/actions/auth/onboarding";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useSession } from "next-auth/react";
 
 // --- Components ---
 
@@ -344,6 +345,7 @@ const Step3 = ({
 
 export default function OnboardingPage() {
     const router = useRouter();
+    const { update } = useSession();
     const [step, setStep] = useState(1);
     const [basicConsent, setBasicConsent] = useState(true);
     const [inferenceConsent, setInferenceConsent] = useState(false);
@@ -369,7 +371,10 @@ export default function OnboardingPage() {
         });
 
         if (result.success) {
-            router.push("/dashboard");
+            // Update the session JWT so the middleware allows entry to /digital-profile
+            await update({ onboardingCompleted: true });
+
+            router.push("/digital-profile");
             router.refresh();
         } else {
             alert(result.error || "Submission failed");

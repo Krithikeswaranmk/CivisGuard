@@ -22,9 +22,9 @@ export default auth((req) => {
 
     if (isAuthRoute || isPublicRoute || isLegalRoute) {
         if (isLoggedIn) {
-            // Only redirect to dashboard from login/signup, let them see the landing page (/)
+            // Only redirect to digital profile from login/signup, let them see the landing page (/)
             if (nextUrl.pathname === "/login" || nextUrl.pathname === "/signup") {
-                return Response.redirect(new URL("/dashboard", nextUrl));
+                return Response.redirect(new URL("/digital-profile", nextUrl));
             }
         }
         return;
@@ -42,7 +42,7 @@ export default auth((req) => {
         }
 
         if (onboardingCompleted && isOnboardingRoute) {
-            return Response.redirect(new URL("/dashboard", nextUrl));
+            return Response.redirect(new URL("/digital-profile", nextUrl));
         }
     }
 

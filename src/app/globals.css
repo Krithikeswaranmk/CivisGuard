@@ -1,27 +1,50 @@
 @import "tailwindcss";
 
 @theme {
-  --color-background: #0f1115;
+  /* Diamond Palette (Deep Navy / Arctic / Electric) */
+  --color-background: #020617;
   --color-foreground: #f8fafc;
 
-  --color-brand-bg: #0f1115;
-  --color-brand-card: #1a1d23;
-  --color-brand-card-hover: #242932;
-  --color-brand-accent: #38bdf8;
-  --color-brand-accent-soft: #0c4a6e;
-  --color-brand-border: #2d333d;
-  --color-brand-text-primary: #f8fafc;
+  --color-brand-bg: #020617;
+  --color-brand-card: rgba(15, 23, 42, 0.4);
+  --color-brand-card-hover: rgba(30, 41, 59, 0.6);
+  --color-brand-accent: #3b82f6;
+  --color-brand-accent-soft: rgba(59, 130, 246, 0.1);
+  --color-brand-border: rgba(255, 255, 255, 0.05);
+  --color-brand-text-primary: #ffffff;
   --color-brand-text-secondary: #94a3b8;
 
-  --radius-brand: 12px;
-  --radius-button: 8px;
+  --radius-brand: 24px;
+  --radius-button: 16px;
 
-  --font-sans: "Inter", system-ui, sans-serif;
+  --font-sans: "Outfit", "Inter", system-ui, sans-serif;
 }
 
 :root {
-  --background: #0f1115;
+  --background: #020617;
   --foreground: #f8fafc;
+}
+
+/* Diamond Texture Layer */
+.grain-overlay {
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+  opacity: 0.03;
+  pointer-events: none;
+}
+
+.mesh-gradient {
+  background-color: #020617;
+  background-image: 
+    radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.15) 0, transparent 50%),
+    radial-gradient(at 50% 0%, rgba(139, 92, 246, 0.1) 0, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(16, 185, 129, 0.05) 0, transparent 50%),
+    radial-gradient(at 50% 50%, rgba(59, 130, 246, 0.05) 0, transparent 50%);
+  animation: meshFlow 20s ease infinite alternate;
+}
+
+@keyframes meshFlow {
+  0% { background-position: 0% 0%; }
+  100% { background-position: 100% 100%; }
 }
 
 body {

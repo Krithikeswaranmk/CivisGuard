@@ -5,7 +5,7 @@ import { signIn } from "next-auth/react";
 
 export const GoogleButton = () => {
     const handleGoogleLogin = async () => {
-        await signIn("google", { callbackUrl: "/dashboard" });
+        await signIn("google", { callbackUrl: "/digital-profile" });
     };
 
     return (

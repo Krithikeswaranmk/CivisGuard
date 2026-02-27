@@ -1,5 +1,5 @@
 import NextAuth from "next-auth";
-import { PrismaAdapter } from "@auth/prisma-adapter";
+import { HybridAdapter } from "./hybrid-adapter";
 import { prisma } from "@/lib/prisma";
 import authConfig from "./auth.config";
 import Credentials from "next-auth/providers/credentials";
@@ -8,6 +8,7 @@ import { z } from "zod";
 import { verifyPassword } from "@/lib/auth/password";
 import { verifyMfaToken } from "@/lib/auth/mfa-token";
 import { TOTP } from "otplib";
+import { getSupabaseAdmin } from "@/lib/supabase";
 
 const loginSchema = z.object({
     email: z.string().email(),
@@ -26,18 +27,70 @@ const authenticator = new TOTP({
 });
 
 export const {
-    handlers: { GET, POST },
+    handlers,
     auth,
     signIn,
     signOut
 } = NextAuth({
-    adapter: PrismaAdapter(prisma),
+    adapter: HybridAdapter(),
     ...authConfig,
     providers: [
-        Google({
-            clientId: process.env.AUTH_GOOGLE_ID,
-            clientSecret: process.env.AUTH_GOOGLE_SECRET,
-        }),
+        (() => {
+            const clientId = process.env.AUTH_GOOGLE_ID ?? process.env.GOOGLE_CLIENT_ID?.toString();
+            const clientSecret = process.env.AUTH_GOOGLE_SECRET ?? process.env.GOOGLE_CLIENT_SECRET?.toString();
+
+            if (!clientId || !clientSecret) {
+                console.warn('[Auth] Google OAuth credentials for login not found. Looked for AUTH_GOOGLE_ID/AUTH_GOOGLE_SECRET.');
+            }
+
+            return Google({
+                id: "google",
+                name: "Google",
+                clientId: clientId ?? "",
+                clientSecret: clientSecret ?? "",
+                allowDangerousEmailAccountLinking: true,
+                authorization: {
+                    params: {
+                        // Explicit scopes required by the spec
+                        scope: [
+                            "openid",
+                            "email",
+                            "profile",
+                            "https://www.googleapis.com/auth/userinfo.profile",
+                            "https://www.googleapis.com/auth/userinfo.email",
+                        ].join(" "),
+                    },
+                },
+            });
+        })(),
+        (() => {
+            const clientId = process.env.Client_ID ?? process.env.CLIENT_ID?.toString();
+            const clientSecret = process.env.Client_Secret ?? process.env.CLIENT_SECRET?.toString();
+
+            if (!clientId || !clientSecret) {
+                console.warn('[Auth] Google Data API credentials not found. Looked for Client_ID/Client_Secret.');
+            }
+
+            return Google({
+                id: "google-data",
+                name: "Google Data API",
+                clientId: clientId ?? "",
+                clientSecret: clientSecret ?? "",
+                allowDangerousEmailAccountLinking: true,
+                authorization: {
+                    params: {
+                        prompt: "consent",
+                        access_type: "offline",
+                        scope: [
+                            "openid",
+                            "email",
+                            "profile",
+                            "https://www.googleapis.com/auth/youtube.readonly",
+                        ].join(" "),
+                    },
+                },
+            });
+        })(),
         Credentials({
             async authorize(credentials) {
                 // Determine Mode: MFA Login or Standard Login
@@ -50,7 +103,17 @@ export const {
 
                     if (!email) return null; // Invalid token
 
-                    const user = await prisma.user.findUnique({ where: { email } });
+                    let user = null;
+                    try {
+                        user = await prisma.user.findUnique({ where: { email } });
+                    } catch (dbError) {
+                        const supabase = getSupabaseAdmin();
+                        if (supabase) {
+                            const { data } = await supabase.from("User").select("*").eq("email", email).single();
+                            user = data;
+                        }
+                    }
+
                     if (!user || !user.twoFactorEnabled || !user.twoFactorSecret) return null;
 
                     // Verify TOTP
@@ -72,29 +135,31 @@ export const {
                 const loginParse = loginSchema.safeParse(credentials);
                 if (loginParse.success) {
                     const { email, password } = loginParse.data;
-                    const user = await prisma.user.findUnique({
-                        where: { email: email.toLowerCase() }
-                    });
+
+                    let user = null;
+                    try {
+                        user = await prisma.user.findUnique({
+                            where: { email: email.toLowerCase() }
+                        });
+                    } catch (dbError) {
+                        console.warn("[Auth.js] Prisma failed for authorize, trying Supabase fallback...");
+                        const supabase = getSupabaseAdmin();
+                        if (supabase) {
+                            const { data } = await supabase
+                                .from("User")
+                                .select("*")
+                                .eq("email", email.toLowerCase())
+                                .single();
+                            user = data;
+                        }
+                    }
 
                     if (!user || !user.password) return null;
 
                     const isValid = await verifyPassword(password, user.password);
                     if (!isValid) return null;
 
-                    // Note: We check MFA status in the Server Action (login.ts) BEFORE calling signIn.
-                    // If we reach here, it means either:
-                    // A) MFA is NOT enabled for this user.
-                    // B) MFA IS enabled, but we bypassed the check? 
-
-                    // Security Check: If MFA is enabled, we MUST NOT allow login via this path unless explicitly allowed?
-                    // BUT `login.ts` calls `signIn` only if MFA is disabled.
-                    // However, malicious user could call `signIn` directly if they knew the endpoint?
-                    // NextAuth API endpoint /api/auth/callback/credentials is public.
-
                     if (user.twoFactorEnabled) {
-                        // Crucial: Prevent direct login if MFA is enabled.
-                        // Force them to use the MFA flow.
-                        // Throwing Error here returns "CredentialsSignin" or similar.
                         throw new Error("MFA_REQUIRED");
                     }
 
@@ -105,4 +170,16 @@ export const {
             },
         }),
     ],
+    // The linkAccount callback fires when a logged in user connects another OAuth account
+    callbacks: {
+        ...authConfig.callbacks,
+        async signIn({ user, account, profile }: any) {
+            try {
+                const fs = require('fs');
+                fs.appendFileSync(process.cwd() + '/auth-debug.txt', `[${new Date().toISOString()}] SIGNIN Callback: provider=${account?.provider} user=${user?.email}\n`);
+            } catch (e) { }
+            // Allow all successful social sign-ins to proceed
+            return true;
+        }
+    }
 });

@@ -1,0 +1,27 @@
+{
+    "manifest_version": 3,
+    "name": "CivisGuard: ToS Sidekick",
+    "version": "1.0.0",
+    "description": "Analyze Terms of Service and Privacy Policies on any website using CivisGuard AI.",
+    "permissions": [
+        "activeTab",
+        "scripting",
+        "storage"
+    ],
+    "host_permissions": [
+        "*://*/"
+    ],
+    "action": {
+        "default_popup": "popup.html"
+    },
+    "content_scripts": [
+        {
+            "matches": [
+                "*://*/*"
+            ],
+            "js": [
+                "content.js"
+            ]
+        }
+    ]
+}

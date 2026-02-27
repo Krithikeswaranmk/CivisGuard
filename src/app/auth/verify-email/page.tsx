@@ -14,33 +14,79 @@ export default async function VerifyEmailPage({
     if (!token) {
         message = "Invalid verification link. Please checking your email again.";
     } else {
-        const verificationToken = await prisma.verificationToken.findUnique({
-            where: { token },
-        });
+        let verificationToken = null;
+        try {
+            verificationToken = await prisma.verificationToken.findUnique({
+                where: { token },
+            });
+        } catch (dbError) {
+            console.warn("[Verify Page] Prisma failed, trying Supabase SDK fallback...");
+            const { getSupabaseAdmin } = await import("@/lib/supabase");
+            const supabaseAdmin = getSupabaseAdmin();
+            if (supabaseAdmin) {
+                const { data, error } = await supabaseAdmin
+                    .from("VerificationToken")
+                    .select("*")
+                    .eq("token", token)
+                    .single();
+                if (!error) verificationToken = data;
+            }
+        }
 
         if (!verificationToken) {
             message = "This verification link is invalid or has expired.";
-        } else if (new Date() > verificationToken.expires) {
+        } else if (new Date() > new Date(verificationToken.expires)) {
             message = "This verification link has expired. Please request a new one.";
         } else {
             // Valid token!
-            const user = await prisma.user.findUnique({
-                where: { email: verificationToken.identifier },
-            });
+            let user = null;
+            try {
+                user = await prisma.user.findUnique({
+                    where: { email: verificationToken.identifier },
+                });
+            } catch (dbError) {
+                console.warn("[Verify Page] Prisma user lookup failed, trying Supabase SDK fallback...");
+                const { getSupabaseAdmin } = await import("@/lib/supabase");
+                const supabaseAdmin = getSupabaseAdmin();
+                if (supabaseAdmin) {
+                    const { data, error } = await supabaseAdmin
+                        .from("User")
+                        .select("*")
+                        .eq("email", verificationToken.identifier)
+                        .single();
+                    if (!error) user = data;
+                }
+            }
 
             if (!user) {
                 message = "User not found associated with this token.";
             } else {
                 // Verify user
-                await prisma.user.update({
-                    where: { id: user.id },
-                    data: { emailVerified: new Date() },
-                });
+                try {
+                    await prisma.user.update({
+                        where: { id: user.id },
+                        data: { emailVerified: new Date() },
+                    });
 
-                // Delete used token
-                await prisma.verificationToken.delete({
-                    where: { token },
-                });
+                    await prisma.verificationToken.delete({
+                        where: { token },
+                    });
+                } catch (dbError) {
+                    console.warn("[Verify Page] Prisma update failed, trying Supabase SDK fallback...");
+                    const { getSupabaseAdmin } = await import("@/lib/supabase");
+                    const supabaseAdmin = getSupabaseAdmin();
+                    if (supabaseAdmin) {
+                        await supabaseAdmin
+                            .from("User")
+                            .update({ emailVerified: new Date().toISOString() })
+                            .eq("id", user.id);
+
+                        await supabaseAdmin
+                            .from("VerificationToken")
+                            .delete()
+                            .eq("token", token);
+                    }
+                }
 
                 isSuccess = true;
                 message = "Your email has been successfully verified.";

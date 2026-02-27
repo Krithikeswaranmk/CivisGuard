@@ -45,9 +45,41 @@ export async function signup(formData: z.infer<typeof signupSchema>) {
 
         // 4. Check if user exists (Generic response to prevent enumeration)
         console.log("[Signup Action] Checking database for existing user...");
-        const existingUser = await prisma.user.findUnique({
-            where: { email: validated.email.toLowerCase() },
-        });
+        let existingUser = null;
+        try {
+            existingUser = await prisma.user.findUnique({
+                where: { email: validated.email.toLowerCase() },
+            });
+        } catch (dbError: any) {
+            console.warn("[Signup Action] Prisma failed, trying Supabase SDK fallback...");
+            console.error("[Signup Action] Prisma Error details:", dbError.message);
+
+            const { getSupabaseAdmin } = await import("@/lib/supabase");
+            const supabaseAdmin = getSupabaseAdmin();
+
+            if (!supabaseAdmin) {
+                console.error("[Signup Action] Supabase Admin client not available (check SUPABASE_SERVICE_ROLE_KEY)");
+                throw dbError;
+            }
+
+            const { data, error: sdkError } = await supabaseAdmin
+                .from("User")
+                .select("*")
+                .eq("email", validated.email.toLowerCase())
+                .limit(1)
+                .maybeSingle();
+
+            if (sdkError) {
+                console.error("[Signup Action] Supabase SDK fallback also failed:", {
+                    code: sdkError.code,
+                    message: sdkError.message,
+                    hint: sdkError.hint
+                });
+                throw dbError; // Re-throw original for the better error message
+            }
+            existingUser = data;
+            if (existingUser) console.log("[Signup Action] Found user via SDK fallback.");
+        }
 
         if (existingUser) {
             console.info("[Signup Action] User already exists.");
@@ -88,25 +120,73 @@ export async function signup(formData: z.infer<typeof signupSchema>) {
 
         // 6. Create User (unverified)
         console.log("[Signup Action] Creating new user record...");
-        const newUser = await prisma.user.create({
-            data: {
-                email: validated.email.toLowerCase(),
-                password: passwordHash,
-            },
-        });
+        let newUser = null;
+        try {
+            newUser = await prisma.user.create({
+                data: {
+                    email: validated.email.toLowerCase(),
+                    password: passwordHash,
+                },
+            });
+        } catch (dbError) {
+            console.warn("[Signup Action] Prisma create failed, trying Supabase SDK fallback...");
+            const { getSupabaseAdmin } = await import("@/lib/supabase");
+            const supabaseAdmin = getSupabaseAdmin();
+            if (!supabaseAdmin) throw dbError;
+
+            const userId = crypto.randomUUID();
+
+            const { data, error: sdkError } = await supabaseAdmin
+                .from("User")
+                .insert({
+                    id: userId,
+                    email: validated.email.toLowerCase(),
+                    password: passwordHash,
+                    updatedAt: new Date().toISOString(),
+                })
+                .select()
+                .single();
+
+            if (sdkError) {
+                console.error("[Signup Action] Supabase SDK create also failed:", sdkError);
+                throw dbError;
+            }
+            newUser = data;
+        }
 
         // 7. Generate and save verification token
         const { generateVerificationToken, sendVerificationEmail } = await import("@/lib/auth/email");
         const verificationToken = generateVerificationToken();
 
         // Store token in database with 24-hour expiry
-        await prisma.verificationToken.create({
-            data: {
-                identifier: validated.email.toLowerCase(),
-                token: verificationToken,
-                expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
-            },
-        });
+        try {
+            await prisma.verificationToken.create({
+                data: {
+                    identifier: validated.email.toLowerCase(),
+                    token: verificationToken,
+                    expires: new Date(Date.now() + 24 * 60 * 60 * 1000), // 24 hours
+                },
+            });
+        } catch (dbError) {
+            console.warn("[Signup Action] Prisma token create failed, trying Supabase SDK fallback...");
+            const { getSupabaseAdmin } = await import("@/lib/supabase");
+            const supabaseAdmin = getSupabaseAdmin();
+            if (supabaseAdmin) {
+                const { error: sdkError } = await supabaseAdmin
+                    .from("VerificationToken")
+                    .insert({
+                        identifier: validated.email.toLowerCase(),
+                        token: verificationToken,
+                        expires: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
+                    });
+
+                if (sdkError) {
+                    console.error("[Signup Action] Supabase SDK token create failed:", sdkError);
+                    // We don't throw here to let the user get the email if possible, 
+                    // but usually this means verify will fail later.
+                }
+            }
+        }
 
         // 8. Send verification email
         const emailResult = await sendVerificationEmail(validated.email, verificationToken);

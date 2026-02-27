@@ -16,84 +16,117 @@ model User {
   email         String?   @unique
   emailVerified DateTime?
   image         String?
-  password      String?   // Argon2id hashed
+  password      String? // Argon2id hashed
   accounts      Account[]
   sessions      Session[]
-  
+
   // MFA & Security
   twoFactorEnabled Boolean   @default(false)
-  twoFactorSecret  String?   // Encrypted
-  backupCodes      String[]  // Encrypted/Hashed
+  twoFactorSecret  String? // Encrypted
+  backupCodes      String[] // Encrypted/Hashed
   lastLogin        DateTime?
 
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  
-  // Onboarding & Consent
-  onboardingCompleted        Boolean   @default(false)
-  basicMonitoringConsent     Boolean   @default(false)
-  inferenceConsent           Boolean   @default(false)
-  consentVersion             String?
-  consentTimestamp           DateTime?
-  consentIPHash              String?
-  inferenceConsentVersion    String?
-  inferenceConsentTimestamp  DateTime?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
-  loginLogs     LoginLog[]
-  privacyScores PrivacyScore[]
-  config        UserConfig?
-  scanLogs      ScanLog[]
+  // Onboarding & Consent
+  onboardingCompleted       Boolean   @default(false)
+  basicMonitoringConsent    Boolean   @default(false)
+  inferenceConsent          Boolean   @default(false)
+  consentVersion            String?
+  consentTimestamp          DateTime?
+  consentIPHash             String?
+  inferenceConsentVersion   String?
+  inferenceConsentTimestamp DateTime?
+
+  // Subscription & Quota
+  tier                UserTier @default(FREE)
+  monthlyScanLimit    Int      @default(5)
+  scansUsedThisPeriod Int      @default(0)
+  quotaResetDate      DateTime @default(now())
+
+  loginLogs          LoginLog[]
+  privacyScores      PrivacyScore[]        @relation("UserPrivacyScores")
+  config             UserConfig?
+  scanLogs           ScanLog[]
+  permissionFindings PermissionFinding[]
+  policyFindings     PolicyClauseFinding[]
+  inferenceFindings  InferenceFinding[]
+  userQuota          UserQuota?
+  auditLogs          AuditLog[]
+  alerts             Alert[]
+  apps               UserApp[]
 }
 
 model PrivacyScore {
-  id        String   @id @default(cuid())
-  userId    String
-  score     Int
-  factors   Json?
-  createdAt DateTime @default(now())
+  id            String   @id @default(cuid())
+  userId        String   @unique
+  totalScore    Int
+  appRisk       Int
+  policyRisk    Int
+  behaviorRisk  Int
+  brokerRisk    Int
+  deltaFromPrevious Int @default(0)
+  scanId        String?  @unique
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation("UserPrivacyScores", fields: [userId], references: [id], onDelete: Cascade)
+  scan ScanLog? @relation(fields: [scanId], references: [id], onDelete: SetNull)
 
-  @@index([userId])
-  @@index([createdAt])
+  @@index([userId, createdAt])
+}
+
+model PrivacyScoreHistory {
+  id            String   @id @default(cuid())
+  userId        String
+  totalScore    Int
+  createdAt     DateTime @default(now())
+
+  @@index([userId, createdAt])
 }
 
 model UserConfig {
-  id            String   @id @default(cuid())
-  userId        String   @unique
-  notifications Boolean  @default(true)
-  theme         String   @default("dark")
+  id            String  @id @default(cuid())
+  userId        String  @unique
+  notifications Boolean @default(true)
+  theme         String  @default("dark")
 
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model ScanLog {
-  id        String   @id @default(cuid())
-  userId    String
-  status    String   // "pending", "running", "completed", "failed"
-  triggeredBy String // "manual" | "scheduled" 
+  id           String   @id @default(cuid())
+  userId       String
+  status       String   // "PENDING" | "RUNNING" | "COMPLETED" | "FAILED"
+  triggeredBy  String   // "MANUAL" | "SCHEDULED"
+  startedAt    DateTime?
+  completedAt  DateTime?
+  errorMessage String? // Error message if failed
+
   createdAt DateTime @default(now())
-  completedAt DateTime?
 
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user         User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  privacyScore PrivacyScore?
 
-  @@index([userId])
+  @@index([userId, createdAt])
+  @@index([status])
   @@index([createdAt])
 }
 
 model Account {
-  id                 String  @id @default(cuid())
-  userId             String
-  type               String
-  provider           String
-  providerAccountId  String
-  refresh_token      String?  @db.Text
-  access_token       String?  @db.Text
-  expires_at         Int?
-  token_type         String?
-  scope              String?
-  id_token           String?  @db.Text
-  session_state      String?
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -105,13 +138,13 @@ model Session {
   sessionToken String   @unique
   userId       String
   expires      DateTime
-  
+
   // Enhanced Session Security
-  userAgent    String?
-  ipAddress    String?
-  lastActive   DateTime @default(now())
-  
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  userAgent  String?
+  ipAddress  String?
+  lastActive DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model LoginLog {
@@ -121,8 +154,8 @@ model LoginLog {
   userAgent String?
   success   Boolean
   createdAt DateTime @default(now())
-  
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
 model VerificationToken {
@@ -131,4 +164,261 @@ model VerificationToken {
   expires    DateTime
 
   @@unique([identifier, token])
+}
+
+// ============================================
+// QUOTA & RISK CONFIGURATION
+// ============================================
+
+model UserQuota {
+  id               String   @id @default(cuid())
+  userId           String   @unique
+  scansUsed        Int      @default(0)
+  scanLimit        Int      @default(10) // Monthly limit, user tier dependent
+  monthlyResetDate DateTime
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model RiskWeightConfig {
+  id String @id @default(cuid())
+
+  // Overall weights for composite score (must sum to 100)
+  permissionWeight Float @default(40.0)
+  policyWeight     Float @default(35.0)
+  profilingWeight  Float @default(25.0)
+
+  // Severity weights for Permission Risk (JSON object)
+  permissionSeverityWeights Json @default("{\"LOW\": 1, \"MEDIUM\": 2, \"HIGH\": 4, \"CRITICAL\": 6}")
+
+  // Severity weights for Policy Risk (JSON object)
+  policySeverityWeights Json @default("{\"LOW\": 1, \"MEDIUM\": 3, \"HIGH\": 5, \"CRITICAL\": 8}")
+
+  // Severity weights for Profiling Risk (JSON object)
+  profilingSeverityWeights Json @default("{\"LOW\": 2, \"MEDIUM\": 3, \"HIGH\": 4, \"CRITICAL\": 5}")
+
+  // Modifier weights
+  backgroundAccessModifier    Float @default(2.0)
+  recentObservationModifier   Float @default(1.0) // Within 7 days
+  multiAppModifier            Float @default(1.0)
+  dataTransferModifier        Float @default(3.0)
+  lowTransparencyModifier     Float @default(2.0)
+  dataBrokerModifier          Float @default(5.0)
+  thirdPartyIndicatorModifier Float @default(3.0)
+
+  updatedAt DateTime @updatedAt
+
+  @@unique([id])
+}
+
+// ============================================
+// PERMISSION FINDINGS
+// ============================================
+
+model PermissionFinding {
+  id               String   @id @default(cuid())
+  userId           String
+  scanId           String
+  appName          String // e.g., "com.example.app"
+  permissionType   String // e.g., "LOCATION", "CONTACTS", "CAMERA", "MICROPHONE"
+  severity         String // "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
+  backgroundAccess Boolean  @default(false)
+  lastObservedAt   DateTime // When this permission was last detected in use
+  description      String?
+  remediation      String? // Suggested fix
+  createdAt        DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scanId])
+  @@index([severity])
+  @@index([createdAt])
+  @@index([permissionType])
+}
+
+// ============================================
+// POLICY FINDINGS
+// ============================================
+
+model PolicyDocument {
+  id            String    @id @default(cuid())
+  userId        String? // null if global/shared
+  appName       String // e.g., "Facebook", "Google"
+  documentType  String // "PRIVACY_POLICY", "TERMS_OF_SERVICE", "DATA_PROCESSING"
+  url           String?
+  version       String? // e.g., "1.2.3"
+  lastUpdatedAt DateTime?
+  createdAt     DateTime  @default(now())
+
+  clauses PolicyClauseFinding[]
+
+  @@index([appName])
+  @@index([createdAt])
+}
+
+model PolicyClauseFinding {
+  id                String   @id @default(cuid())
+  policyId          String
+  scanId            String
+  clauseType        String // "DATA_SHARING", "RETENTION", "ARBITRATION", "THIRD_PARTY_TRANSFER", etc.
+  severity          String // "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
+  transparencyScore Float    @default(0.5) // 0-1 scale
+  clauseText        String   @db.Text
+  foundInSection    String? // Section header where clause was found
+  createdAt         DateTime @default(now())
+
+  policy PolicyDocument @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  user   User?          @relation(fields: [userId], references: [id])
+  userId String?
+
+  @@index([policyId, scanId])
+  @@index([severity])
+  @@index([clauseType])
+  @@index([createdAt])
+}
+
+// ============================================
+// INFERENCE/PROFILING FINDINGS
+// ============================================
+
+model InferenceFinding {
+  id                  String   @id @default(cuid())
+  userId              String
+  scanId              String
+  category            String // e.g., "HEALTH", "FINANCIAL", "POLITICAL", "RELIGIOUS", "LOCATION_PATTERN"
+  confidence          Float // 0-1 scale
+  isSensitiveCategory Boolean  @default(false)
+  thirdPartyIndicator Boolean  @default(false) // Inferred from third-party tracking
+  dataBrokerMatch     Boolean  @default(false) // Found in data broker databases
+  exposureTier        String   @default("low") // "low", "moderate", "high"
+  explanation         String?  @db.Text // Why this inference was made
+  createdAt           DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, scanId])
+  @@index([category])
+  @@index([confidence])
+  @@index([createdAt])
+}
+
+// ============================================
+// AUDIT LOGGING
+// ============================================
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  userId       String
+  action       String // "SCAN_TRIGGERED", "EXPORT_INITIATED", "CONFIG_CHANGED", "DATA_ACCESSED"
+  resourceId   String? // ID of resource being audited (scanId, exportId, etc.)
+  resourceType String? // Type of resource (scan, export, config)
+  metadata     Json? // Additional context (date range, filters, etc.)
+  ipAddress    String?
+  userAgent    String?
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, action, createdAt])
+  @@index([action])
+  @@index([createdAt])
+}
+
+// ============================================
+// LEGAL TEMPLATES
+// ============================================
+
+model LegalTemplate {
+  id        String   @id @default(cuid())
+  type      String   // e.g., "PRIVACY_POLICY", "TERMS_OF_SERVICE"
+  content   String   @db.Text
+  version   String
+  updatedAt DateTime @updatedAt
+
+  @@index([type])
+}
+
+// ============================================
+// ENUMS
+// ============================================
+
+enum UserTier {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+model Alert {
+  id          String   @id @default(cuid())
+  userId      String
+  type        AlertType
+  severity    AlertSeverity
+  title       String
+  description String
+  metadata    Json?
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([createdAt])
+}
+
+enum AlertType {
+  PERMISSION_CHANGE
+  NEW_APP_DETECTED
+  POLICY_UPDATE
+  BEHAVIOR_ANOMALY
+  DATA_BROKER_MATCH
+}
+
+enum AlertSeverity {
+  INFO
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+model UserApp {
+  id              String   @id @default(cuid())
+  userId          String
+  appIdentifier   String
+  appName         String
+  appCategory     String?
+  riskScore       Int
+  riskLevel       AppRiskLevel
+  lastScannedAt   DateTime?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  permissions     AppPermission[]
+
+  user            User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, appIdentifier])
+  @@index([userId])
+}
+
+model AppPermission {
+  id          String   @id @default(cuid())
+  appId       String
+  name        String
+  isSensitive Boolean
+  riskWeight  Int
+  createdAt   DateTime @default(now())
+
+  app         UserApp @relation(fields: [appId], references: [id], onDelete: Cascade)
+
+  @@index([appId])
+}
+
+enum AppRiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
 }
