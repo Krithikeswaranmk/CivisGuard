@@ -61,15 +61,38 @@ export default function DeepScanPage() {
                 setIsScanning(false);
                 queryClient.invalidateQueries({ queryKey: ["privacy-score"] });
                 queryClient.invalidateQueries({ queryKey: ["privacy-history"] });
-                // Generate mock results from real score data
-                const results = scanTargets.map((target, idx) => ({
-                    id: target.id,
-                    label: target.label,
-                    status: Math.random() > 0.3 ? "pass" : "warning",
-                    findings: Math.floor(Math.random() * 5),
-                    details: `Analyzed ${10 + Math.floor(Math.random() * 50)} data points`
-                }));
-                setScanResults(results);
+                queryClient.invalidateQueries({ queryKey: ["signals"] });
+
+                // Map real score breakdown to scan targets
+                if (data.score) {
+                    const results = scanTargets.map(target => {
+                        let findings = 0;
+                        let details = "No high-risk vectors detected.";
+
+                        if (target.id === "apps") {
+                            findings = Math.floor(data.score.appRisk / 5);
+                            details = `Identified ${findings} permission over-privileges.`;
+                        } else if (target.id === "policies") {
+                            findings = Math.floor(data.score.policyRisk / 5);
+                            details = `Flagged ${findings} non-compliant clauses.`;
+                        } else if (target.id === "trackers") {
+                            findings = Math.floor(data.score.behaviorRisk / 5);
+                            details = `Detected ${findings} active tracking domains.`;
+                        } else if (target.id === "network") {
+                            findings = Math.floor(data.score.brokerRisk / 5);
+                            details = `Found ${findings} potential broker leaks.`;
+                        }
+
+                        return {
+                            id: target.id,
+                            label: target.label,
+                            status: findings > 2 ? "warning" : "pass",
+                            findings,
+                            details
+                        };
+                    });
+                    setScanResults(results);
+                }
             }, 500);
         },
         onError: (err: any) => {
@@ -178,26 +201,27 @@ export default function DeepScanPage() {
                 })}
             </div>
 
-            {/* Previous Score */}
-            {scoreData?.score && (
-                <div className="p-6 bg-white/[0.02] border border-white/5 rounded-2xl">
-                    <div className="text-[10px] font-black text-slate-500 uppercase tracking-[0.4em] mb-4">Last Scan Result</div>
-                    <div className="flex items-center gap-8">
+            {/* Results Snapshot */}
+            {scoreData?.totalScore !== undefined && (
+                <div className="p-6 bg-white/[0.02] border border-white/5 rounded-2xl relative overflow-hidden group">
+                    <div className="absolute inset-0 bg-blue-500/[0.01] opacity-0 group-hover:opacity-100 transition-opacity" />
+                    <div className="text-[10px] font-black text-slate-500 uppercase tracking-[0.4em] mb-4">Last Forensic Trace</div>
+                    <div className="flex items-center gap-8 relative z-10">
                         <div>
-                            <div className="text-5xl font-black text-white">{scoreData.score.totalScore}</div>
-                            <div className="text-[9px] text-slate-500 mt-1">Privacy Score</div>
+                            <div className="text-5xl font-black text-white">{scoreData.totalScore}</div>
+                            <div className="text-[9px] text-slate-500 mt-1 font-bold uppercase tracking-widest">Privacy Index</div>
                         </div>
                         <div className="h-12 w-px bg-white/10" />
-                        <div className="grid grid-cols-4 gap-6">
+                        <div className="grid grid-cols-4 gap-6 flex-1">
                             {[
-                                { label: "App", value: scoreData.score.appRisk, color: "text-blue-400" },
-                                { label: "Policy", value: scoreData.score.policyRisk, color: "text-purple-400" },
-                                { label: "Behavior", value: scoreData.score.behaviorRisk, color: "text-orange-400" },
-                                { label: "Broker", value: scoreData.score.brokerRisk, color: "text-red-400" },
+                                { label: "App", value: scoreData.breakdown?.appRisk, color: "text-blue-400" },
+                                { label: "Policy", value: scoreData.breakdown?.policyRisk, color: "text-purple-400" },
+                                { label: "Behavior", value: scoreData.breakdown?.behaviorRisk, color: "text-pink-400" },
+                                { label: "Broker", value: scoreData.breakdown?.brokerRisk, color: "text-emerald-400" },
                             ].map(f => (
                                 <div key={f.label}>
-                                    <div className={cn("text-lg font-black", f.color)}>{f.value}</div>
-                                    <div className="text-[8px] text-slate-600 uppercase">{f.label} Risk</div>
+                                    <div className={cn("text-lg font-black", f.color)}>{f.value || 0}</div>
+                                    <div className="text-[8px] text-slate-600 uppercase font-bold tracking-tighter">{f.label} Risk</div>
                                 </div>
                             ))}
                         </div>

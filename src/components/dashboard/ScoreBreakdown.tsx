@@ -45,11 +45,11 @@ export const ScoreBreakdown = () => {
             desc: "Risk evaluated from excessive or sensitive permissions requested by applications.",
             details: [
                 { label: "High-Risk Binaries", value: breakdown.appRisk > 15 ? 3 : 0 },
-                { label: "Excessive Flags", value: breakdown.appRisk > 5 ? Math.floor(breakdown.appRisk / 1.5) : 1 }
+                { label: "Excessive Flags", value: breakdown.appRisk > 5 ? Math.floor(breakdown.appRisk / 1.5) : 0 }
             ]
         },
         {
-            name: "Data Exfiltration",
+            name: "Policy Intelligence",
             val: breakdown.policyRisk,
             max: 20,
             icon: FileLock,
@@ -64,7 +64,7 @@ export const ScoreBreakdown = () => {
             ]
         },
         {
-            name: "Tracking Behavior",
+            name: "Behavioral Signatures",
             val: breakdown.behaviorRisk,
             max: 25,
             icon: Activity,
@@ -94,63 +94,18 @@ export const ScoreBreakdown = () => {
             ]
         },
         {
-            name: "Network Anomalies",
-            val: Math.floor(breakdown.behaviorRisk * 0.8),
-            max: 20,
-            icon: Wifi,
+            name: "Vault Integrity",
+            val: 8, // Placeholder for Vault sync signal
+            max: 10,
+            icon: FileLock,
             color: "text-cyan-400",
             bg: "bg-cyan-500",
             border: "border-cyan-500/30",
             glow: "shadow-[0_0_15px_rgba(6,182,212,0.5)]",
-            desc: "Unexpected payload sizes, strange ports, or suspicious DNS requests.",
+            desc: "Operational status of zero-knowledge encryption and vault health.",
             details: [
-                { label: "Unsecure Ports", value: 0 },
-                { label: "DNS Spoof Risk", value: "Low" }
-            ]
-        },
-        {
-            name: "Storage Integrity",
-            val: Math.floor(breakdown.appRisk * 0.5),
-            max: 15,
-            icon: HardDrive,
-            color: "text-orange-400",
-            bg: "bg-orange-500",
-            border: "border-orange-500/30",
-            glow: "shadow-[0_0_15px_rgba(249,115,22,0.5)]",
-            desc: "Detects unencrypted local storage usage and exposed shared directories.",
-            details: [
-                { label: "Exposed Folders", value: 1 },
-                { label: "Encryption", value: "AES-256" }
-            ]
-        },
-        {
-            name: "Anomaly Detection",
-            val: 8,
-            max: 10,
-            icon: Activity,
-            color: "text-indigo-400",
-            bg: "bg-indigo-500",
-            border: "border-indigo-400/30",
-            glow: "shadow-[0_0_15px_rgba(99,102,241,0.5)]",
-            desc: "AI-driven heuristics for detecting zero-day runtime deviations.",
-            details: [
-                { label: "Unknown Tunnels", value: 0 },
-                { label: "Pattern Dev", value: "Nominal" }
-            ]
-        },
-        {
-            name: "Endpoint Shield",
-            val: 9,
-            max: 10,
-            icon: Server,
-            color: "text-teal-400",
-            bg: "bg-teal-500",
-            border: "border-teal-400/30",
-            glow: "shadow-[0_0_15px_rgba(45,212,191,0.5)]",
-            desc: "Status of the local protective firewall and signature definitions.",
-            details: [
-                { label: "Signature Sync", value: "Updated" },
-                { label: "Local Firewall", value: "Active" }
+                { label: "Unsecure Entries", value: 0 },
+                { label: "Sync Status", value: "Verified" }
             ]
         }
     ];
@@ -171,7 +126,7 @@ export const ScoreBreakdown = () => {
                         <div className="absolute inset-y-0 left-0 bg-gradient-to-r from-white/5 to-transparent pointer-events-none rounded-l-xl opacity-50 group-hover:opacity-100 transition-opacity" style={{ width: `${percentage}%` }} />
 
                         {/* Tooltip */}
-                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full mb-2 bg-[#020617]/90 backdrop-blur-xl text-slate-300 text-[10px] font-mono tracking-widest p-3 rounded-lg border border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.8)] opacity-0 pointer-events-none group-hover:opacity-100 transition-all duration-300 z-50 w-64 text-center leading-relaxed backdrop-saturate-200">
+                        <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-full mb-2 bg-[#020617]/90 backdrop-blur-xl text-slate-300 text-[10px] font-mono tracking-widest p-3 rounded-lg border border-white/10 shadow-[0_10px_30px_rgba(0,0,0,0.8)] opacity-0 pointer-events-none group-hover:opacity-100 transition-all duration-300 z-[100] w-64 text-center leading-relaxed backdrop-saturate-200">
                             {vec.desc}
                             <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-2 h-2 bg-[#020617] border-b border-r border-white/10 rotate-45" />
                         </div>

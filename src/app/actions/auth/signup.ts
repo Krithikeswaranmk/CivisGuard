@@ -126,9 +126,10 @@ export async function signup(formData: z.infer<typeof signupSchema>) {
                 data: {
                     email: validated.email.toLowerCase(),
                     password: passwordHash,
+                    backupCodes: "[]", // Explicitly provided to avoid missing-argument errors on legacy clients
                 },
             });
-        } catch (dbError) {
+        } catch (dbError: any) {
             console.warn("[Signup Action] Prisma create failed, trying Supabase SDK fallback...");
             const { getSupabaseAdmin } = await import("@/lib/supabase");
             const supabaseAdmin = getSupabaseAdmin();
@@ -142,6 +143,7 @@ export async function signup(formData: z.infer<typeof signupSchema>) {
                     id: userId,
                     email: validated.email.toLowerCase(),
                     password: passwordHash,
+                    backupCodes: "[]",
                     updatedAt: new Date().toISOString(),
                 })
                 .select()
@@ -182,8 +184,6 @@ export async function signup(formData: z.infer<typeof signupSchema>) {
 
                 if (sdkError) {
                     console.error("[Signup Action] Supabase SDK token create failed:", sdkError);
-                    // We don't throw here to let the user get the email if possible, 
-                    // but usually this means verify will fail later.
                 }
             }
         }
@@ -193,7 +193,6 @@ export async function signup(formData: z.infer<typeof signupSchema>) {
 
         if (!emailResult.success) {
             console.warn("[Signup Action] Email sending failed: ", emailResult.error);
-            // Still return success to avoid revealing user enumeration
         }
 
         console.log("[Signup Action] SUCCESS. Verification email sent to:", validated.email);

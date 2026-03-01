@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
 import { auth } from "@/lib/auth/auth";
+import { IntelligenceBridge } from "@/lib/intelligence/bridge";
 
 export async function GET() {
     const session = await auth();
@@ -10,31 +10,14 @@ export async function GET() {
     }
 
     try {
-        const score = await prisma.privacyScore.findUnique({
-            where: { userId: session.user.id },
-            select: {
-                totalScore: true,
-                appRisk: true,
-                policyRisk: true,
-                behaviorRisk: true,
-                brokerRisk: true,
-                updatedAt: true,
-            },
-        });
+        const health = await IntelligenceBridge.getGlobalHealth(session.user.id);
 
-        if (!score) {
-            return NextResponse.json({ status: "NOT_READY" });
-        }
-
+        // Map bridge output to what the dashboard components expect
         return NextResponse.json({
-            totalScore: score.totalScore,
-            breakdown: {
-                appRisk: score.appRisk,
-                policyRisk: score.policyRisk,
-                behaviorRisk: score.behaviorRisk,
-                brokerRisk: score.brokerRisk,
-            },
-            lastUpdated: score.updatedAt,
+            totalScore: health.totalScore,
+            breakdown: health.breakdown,
+            isInitialized: health.isInitialized,
+            status: "READY" // Always return READY if we have a bridge calculation
         });
     } catch (error) {
         console.error("[API] Privacy Score Fetch Error:", error);

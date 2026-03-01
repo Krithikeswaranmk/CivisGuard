@@ -114,6 +114,18 @@ export async function POST(req: Request) {
             // 3. Unify!
             const finalResult = unifyPlatformData(gData, iData, tData, oData);
 
+            // 4. PERSIST to Database for High-Fidelity Restoration
+            try {
+                await prisma.digitalProfileScan.create({
+                    data: {
+                        userId,
+                        data: JSON.stringify(finalResult)
+                    }
+                });
+            } catch (persistError) {
+                console.error("Failed to persist digital profile scan:", persistError);
+            }
+
             job.result = finalResult;
             job.progress = 100;
             job.stage = "done";

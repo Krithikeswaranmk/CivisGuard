@@ -1,0 +1,72 @@
+[2026-02-26T03:00:12.377Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:00:12.485Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:00:49.418Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:00:49.792Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:08:49.631Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:08:49.677Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:09:44.772Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:09:44.824Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:12:19.265Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:12:19.348Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:12:45.320Z] SIGNIN Callback: provider=google-data user=krithikmk4531@gmail.com
+[2026-02-26T03:13:01.728Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:13:01.830Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:16:55.894Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:16:56.044Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:17:14.363Z] ADAPTER getUserByAccount: provider=google-data
+[2026-02-26T03:17:19.295Z] SIGNIN Callback: provider=google-data user=krithikmk4531@gmail.com
+[2026-02-26T03:17:19.303Z] ADAPTER getUser: id=552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:17:23.634Z] ADAPTER getUserByAccount: provider=google-data
+[2026-02-26T03:17:27.921Z] ADAPTER linkAccount: provider=google-data userId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:17:35.461Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:17:35.739Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:22:03.340Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:22:03.396Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:22:11.009Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:22:11.216Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:22:26.025Z] ADAPTER getUserByAccount: provider=google-data
+[2026-02-26T03:22:30.914Z] SIGNIN Callback: provider=google-data user=krithikmk4531@gmail.com
+[2026-02-26T03:22:30.924Z] ADAPTER getUser: id=552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:22:35.384Z] ADAPTER getUserByAccount: provider=google-data
+[2026-02-26T03:22:39.835Z] ADAPTER linkAccount: provider=google-data userId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:22:44.545Z] JWT Callback: trigger=signIn accountProvider=google-data userId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e tokenId=undefined isNewUser=false
+[2026-02-26T03:22:44.546Z] Attempting manual link for google-data to user 552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:22:48.666Z] ERROR linking account: 
+Invalid `prisma.account.findUnique()` invocation in
+D:\Sem 8\Software Engineering\Project\AD\.next\dev\server\chunks\[root-of-the-server]__90250070._.js:339:66
+
+  336 const { PrismaClient } = __turbopack_context__.r("[externals]/@prisma/client [external] (@prisma/client, cjs, [project]/node_modules/@prisma/client)");
+  337 const prisma = new PrismaClient();
+  338 // Check if this account already exists
+→ 339 const existingAccount = await prisma.account.findUnique(
+Can't reach database server at `aws-1-ap-south-1.pooler.supabase.com:6543`
+
+Please make sure your database server is running at `aws-1-ap-south-1.pooler.supabase.com:6543`.
+[2026-02-26T03:22:51.958Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:22:52.238Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:26:31.784Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:26:31.831Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:31:41.344Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:31:41.450Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:31:46.135Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:31:46.370Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:32:20.504Z] ADAPTER getUserByAccount: provider=google-data
+[2026-02-26T03:32:22.442Z] SIGNIN Callback: provider=google-data user=krithikmk4531@gmail.com
+[2026-02-26T03:32:22.455Z] ADAPTER getUser: id=552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:32:22.950Z] ADAPTER getUserByAccount: provider=google-data
+[2026-02-26T03:32:23.717Z] JWT Callback: trigger=signIn accountProvider=google-data userId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e tokenId=undefined isNewUser=false
+[2026-02-26T03:32:23.717Z] Attempting manual link for google-data to user 552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:32:24.558Z] Updating existing account access token
+[2026-02-26T03:32:32.438Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:32:33.678Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:33:26.942Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:33:27.093Z] JWT Callback: trigger=undefined accountProvider=undefined userId=undefined tokenId=552ea22c-9b62-4dbe-9f59-b35ab2fa957e isNewUser=undefined
+[2026-02-26T03:41:10.086Z] ADAPTER getUserByAccount: provider=google-data
+[2026-02-26T03:41:11.508Z] SIGNIN Callback: provider=google-data user=krithikmk4531@gmail.com
+[2026-02-26T03:41:11.520Z] ADAPTER getUser: id=552ea22c-9b62-4dbe-9f59-b35ab2fa957e
+[2026-02-26T03:41:11.781Z] ADAPTER getUserByAccount: provider=google-data
+[2026-03-01T06:40:20.842Z] ADAPTER getUserByAccount: provider=google
+[2026-03-01T06:40:20.850Z] SIGNIN Callback: provider=google user=krithikmk4531@gmail.com
+[2026-03-01T06:40:20.852Z] ADAPTER getUserByAccount: provider=google
+[2026-03-01T06:40:20.855Z] ADAPTER getUserByEmail: email=krithikmk4531@gmail.com
+[2026-03-01T06:51:04.569Z] SIGNIN Callback: provider=credentials user=krithikmk4531@gmail.com

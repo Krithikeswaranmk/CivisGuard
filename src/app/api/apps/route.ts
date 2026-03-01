@@ -30,7 +30,7 @@ export async function GET(req: Request) {
     };
 
     try {
-        const [apps, total] = await Promise.all([
+        let [apps, total] = await Promise.all([
             prisma.userApp.findMany({
                 where,
                 orderBy: { [sortBy]: sortOrder },
@@ -44,6 +44,36 @@ export async function GET(req: Request) {
             }),
             prisma.userApp.count({ where })
         ]);
+
+        // Fallback: If no scanned apps exist, infer "Assets" from the Vault
+        // This provides real, useful data to the user about their digital surface
+        if (total === 0 && !search && !riskLevel) {
+            const vaultEntries = await (prisma as any).vaultEntry.findMany({
+                where: { userId },
+                take: 5,
+                orderBy: { createdAt: 'desc' }
+            });
+
+            if (vaultEntries.length > 0) {
+                const inferredApps = vaultEntries.map((entry: any) => ({
+                    id: `inf-${entry.id}`,
+                    appName: entry.label,
+                    appIdentifier: entry.url || "cloud.service.derived",
+                    riskScore: entry.riskScore,
+                    riskLevel: entry.riskScore < 50 ? "High" : entry.riskScore < 80 ? "Moderate" : "Low",
+                    permissionCount: 0,
+                    lastScannedAt: entry.updatedAt
+                }));
+
+                return NextResponse.json({
+                    apps: inferredApps,
+                    total: inferredApps.length,
+                    page: 1,
+                    totalPages: 1,
+                    isDerived: true
+                });
+            }
+        }
 
         return NextResponse.json({
             apps: apps.map(app => ({

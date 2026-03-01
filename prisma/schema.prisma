@@ -6,7 +6,7 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
+  provider = "sqlite"
   url      = env("DATABASE_URL")
 }
 
@@ -23,7 +23,7 @@ model User {
   // MFA & Security
   twoFactorEnabled Boolean   @default(false)
   twoFactorSecret  String? // Encrypted
-  backupCodes      String[] // Encrypted/Hashed
+  backupCodes      String?  @default("[]") // JSON stringified
   lastLogin        DateTime?
 
   createdAt DateTime @default(now())
@@ -56,6 +56,73 @@ model User {
   auditLogs          AuditLog[]
   alerts             Alert[]
   apps               UserApp[]
+
+  // Vault Module
+  vaultEntries       VaultEntry[]
+  vaultMetadata      VaultMetadata?
+  webauthnCredentials WebAuthnCredential[]
+
+  // Digital Profile
+  digitalProfileScans DigitalProfileScan[]
+}
+
+model DigitalProfileScan {
+  id        String   @id @default(cuid())
+  userId    String
+  data      String   // JSON stringified UnifiedProfile
+  createdAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VaultEntry {
+  id            String   @id @default(cuid())
+  userId        String
+  encryptedData String
+  iv            String
+  authTag       String
+  riskScore     Int      @default(0)
+  category      String?  // Finance, Social, Work, etc.
+  isBreached    Boolean  @default(false)
+  lastPasswordChange DateTime @default(now())
+  lastUsed      DateTime?
+  expiresAt     DateTime? // For auto-expire notes
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model VaultMetadata {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+  masterSalt      String   // For Argon2id (client-side)
+  recoveryBlob    String?  // Encrypted recovery key
+  pinHash         String?  // Hashed 6-digit PIN
+  autoLockDelay   Int      @default(300) // seconds
+  currentChallenge String? // For WebAuthn pendings
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model WebAuthnCredential {
+  id           String   @id @default(cuid())
+  userId       String
+  credentialId String   @unique
+  publicKey    String
+  counter      BigInt
+  transports   String?  @default("[]") // JSON stringified transports
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
 }
 
 model PrivacyScore {
@@ -120,12 +187,12 @@ model Account {
   type              String
   provider          String
   providerAccountId String
-  refresh_token     String? @db.Text
-  access_token      String? @db.Text
+  refresh_token     String?
+  access_token      String?
   expires_at        Int?
   token_type        String?
   scope             String?
-  id_token          String? @db.Text
+  id_token          String?
   session_state     String?
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -190,14 +257,14 @@ model RiskWeightConfig {
   policyWeight     Float @default(35.0)
   profilingWeight  Float @default(25.0)
 
-  // Severity weights for Permission Risk (JSON object)
-  permissionSeverityWeights Json @default("{\"LOW\": 1, \"MEDIUM\": 2, \"HIGH\": 4, \"CRITICAL\": 6}")
+  // Severity weights for Permission Risk (Stringified JSON)
+  permissionSeverityWeights String @default("{\"LOW\": 1, \"MEDIUM\": 2, \"HIGH\": 4, \"CRITICAL\": 6}")
 
-  // Severity weights for Policy Risk (JSON object)
-  policySeverityWeights Json @default("{\"LOW\": 1, \"MEDIUM\": 3, \"HIGH\": 5, \"CRITICAL\": 8}")
+  // Severity weights for Policy Risk (Stringified JSON)
+  policySeverityWeights String @default("{\"LOW\": 1, \"MEDIUM\": 3, \"HIGH\": 5, \"CRITICAL\": 8}")
 
-  // Severity weights for Profiling Risk (JSON object)
-  profilingSeverityWeights Json @default("{\"LOW\": 2, \"MEDIUM\": 3, \"HIGH\": 4, \"CRITICAL\": 5}")
+  // Severity weights for Profiling Risk (Stringified JSON)
+  profilingSeverityWeights String @default("{\"LOW\": 2, \"MEDIUM\": 3, \"HIGH\": 4, \"CRITICAL\": 5}")
 
   // Modifier weights
   backgroundAccessModifier    Float @default(2.0)
@@ -265,7 +332,7 @@ model PolicyClauseFinding {
   clauseType        String // "DATA_SHARING", "RETENTION", "ARBITRATION", "THIRD_PARTY_TRANSFER", etc.
   severity          String // "LOW" | "MEDIUM" | "HIGH" | "CRITICAL"
   transparencyScore Float    @default(0.5) // 0-1 scale
-  clauseText        String   @db.Text
+  clauseText        String
   foundInSection    String? // Section header where clause was found
   createdAt         DateTime @default(now())
 
@@ -293,7 +360,7 @@ model InferenceFinding {
   thirdPartyIndicator Boolean  @default(false) // Inferred from third-party tracking
   dataBrokerMatch     Boolean  @default(false) // Found in data broker databases
   exposureTier        String   @default("low") // "low", "moderate", "high"
-  explanation         String?  @db.Text // Why this inference was made
+  explanation         String?
   createdAt           DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -314,7 +381,7 @@ model AuditLog {
   action       String // "SCAN_TRIGGERED", "EXPORT_INITIATED", "CONFIG_CHANGED", "DATA_ACCESSED"
   resourceId   String? // ID of resource being audited (scanId, exportId, etc.)
   resourceType String? // Type of resource (scan, export, config)
-  metadata     Json? // Additional context (date range, filters, etc.)
+  metadata     String? // Additional context (JSON stringified)
   ipAddress    String?
   userAgent    String?
   createdAt    DateTime @default(now())
@@ -333,7 +400,7 @@ model AuditLog {
 model LegalTemplate {
   id        String   @id @default(cuid())
   type      String   // e.g., "PRIVACY_POLICY", "TERMS_OF_SERVICE"
-  content   String   @db.Text
+  content   String
   version   String
   updatedAt DateTime @updatedAt
 
@@ -357,7 +424,7 @@ model Alert {
   severity    AlertSeverity
   title       String
   description String
-  metadata    Json?
+  metadata    String?
   isRead      Boolean  @default(false)
   createdAt   DateTime @default(now())
 
